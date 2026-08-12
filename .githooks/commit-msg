@@ -1,0 +1,5 @@
+#!/bin/sh
+# Installed by the `prepare` script, which points core.hooksPath at this
+# directory. --no-install so a missing dependency fails loudly instead of
+# pulling a package off the network in the middle of a commit.
+npx --no-install commitlint --edit "$1"

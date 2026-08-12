@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs ESLint over the staged .ts files only — see the lint-staged block in
+# package.json. Fixes are restaged automatically; anything unfixable blocks the
+# commit.
+npx --no-install lint-staged

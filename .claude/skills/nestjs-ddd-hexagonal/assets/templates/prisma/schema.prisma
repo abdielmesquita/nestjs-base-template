@@ -1,0 +1,54 @@
+// prisma/schema.prisma — alvo SQL Server (Prisma 7+, via driver adapter)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlserver"
+  // Prisma 7: a URL vai em prisma.config.ts, não aqui.
+}
+
+model Invoice {
+  id         String    @id @db.UniqueIdentifier
+  number     String    @unique @db.NVarChar(30)
+  customerId String    @db.UniqueIdentifier
+
+  // SEM `enum`: o conector sqlserver não suporta enums (SQL Server não tem o
+  // tipo). A validação vive no VO InvoiceStatus, no domínio.
+  status     String    @db.NVarChar(20)
+
+  currency   String    @db.NChar(3)
+
+  // DECIMAL explícito. O default do Prisma para `Decimal` é DECIMAL(32,16) —
+  // exagerado para dinheiro e ruim para índice. O domínio usa centavos
+  // inteiros; a conversão é feita no mapper.
+  total      Decimal   @db.Decimal(19, 4)
+
+  issuedAt   DateTime? @db.DateTime2
+  settledAt  DateTime? @db.DateTime2
+  createdAt  DateTime  @db.DateTime2
+
+  lines      InvoiceLine[]
+
+  @@index([customerId, status])
+  @@index([issuedAt])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String  @id @db.UniqueIdentifier
+  invoiceId   String  @db.UniqueIdentifier
+  description String  @db.NVarChar(255)
+  quantity    Int
+  unitPrice   Decimal @db.Decimal(19, 4)
+
+  // SQL Server REJEITA múltiplos caminhos de cascade/SET NULL entre as mesmas
+  // tabelas. Em modelos com mais de um caminho até a mesma raiz, use NoAction
+  // e apague as filhas explicitamente no repositório.
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}

@@ -1,0 +1,35 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+
+    # Optional so the stack still comes up on a fresh clone. Without it the
+    # container falls back to the defaults, which are sane because the image
+    # already sets NODE_ENV=production.
+    env_file:
+      - path: .env
+        required: false
+
+    # Loopback on purpose: TLS is terminated by the host's reverse proxy.
+    # Publishing on 0.0.0.0 would expose Node directly, and combined with
+    # trustProxy: true that lets a client forge the source IP reaching the log.
+    #
+    # PORT drives both sides. Hardcoding the mapping while env_file injects PORT
+    # leaves the container listening on one port and the host publishing another,
+    # which answers nothing and logs no error. Compose interpolates this from the
+    # same .env that env_file loads, so the two halves cannot disagree.
+    ports:
+      - '127.0.0.1:${PORT:-3000}:${PORT:-3000}'
+
+    # Docker allows 10s between SIGTERM and SIGKILL by default. The drain in
+    # bootstrap.ts (forceCloseConnections: false) needs more room than the
+    # longest request, otherwise an in-flight request is cut off regardless.
+    stop_grace_period: 30s
+
+    # On a VPS an unbounded container log fills the disk and takes the box
+    # down. Nothing rotates this for you here.
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'

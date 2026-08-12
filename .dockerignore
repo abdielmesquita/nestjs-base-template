@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+docs
+.git
+.githooks
+.claude
+test
+
+# Never let a local .env reach the image.
+.env
+.env.*
+
+*.md

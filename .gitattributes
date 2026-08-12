@@ -1,0 +1,4 @@
+# Project standard: LF everywhere — in the repository and in every working tree,
+# regardless of each developer's core.autocrlf setting.
+# text=auto lets Git detect binary files and leave them untouched.
+* text=auto eol=lf
